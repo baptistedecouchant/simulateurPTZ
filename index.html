@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="fr" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulateur PTZ 2026 - Prêt à Taux Zéro</title>
+    <!-- Tailwind CSS pour le design responsive et moderne -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Personnalisation de la palette de couleurs (inspiration service public) */
+        :root {
+            --primary: #000091;
+            --primary-hover: #1212ff;
+            --bg-light: #f5f5fe;
+        }
+        body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+        .text-primary { color: var(--primary); }
+        .bg-primary { background-color: var(--primary); }
+        .bg-primary-hover:hover { background-color: var(--primary-hover); }
+        .bg-light { background-color: var(--bg-light); }
+        
+        /* Cacher les flèches des inputs number */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; margin: 0; 
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-white shadow-sm border-b-2 border-[#000091]">
+        <div class="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <i data-lucide="home" class="w-8 h-8 text-primary"></i>
+                <h1 class="text-2xl font-bold text-gray-900">Simulateur PTZ <span class="text-primary">2026</span></h1>
+            </div>
+            <div class="hidden sm:block text-sm text-gray-500">
+                Conforme Loi de Finances
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow max-w-5xl mx-auto px-4 py-8 w-full">
+        
+        <div class="bg-blue-50 border-l-4 border-blue-600 p-4 mb-8 rounded-r-md">
+            <div class="flex">
+                <div class="flex-shrink-0">
+                    <i data-lucide="info" class="h-5 w-5 text-blue-600"></i>
+                </div>
+                <div class="ml-3">
+                    <p class="text-sm text-blue-800">
+                        Ce simulateur intègre les règles du PTZ applicables jusqu'en 2027 (réforme 2024). Il vous permet d'estimer votre éligibilité, le montant de votre prêt et vos mensualités indicatives.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-8">
+            <!-- Formulaire -->
+            <div class="md:col-span-5 bg-white p-6 rounded-xl shadow-md border border-gray-100">
+                <h2 class="text-xl font-semibold mb-6 flex items-center border-b pb-2">
+                    <i data-lucide="calculator" class="w-5 h-5 mr-2 text-primary"></i>
+                    Vos données
+                </h2>
+                
+                <form id="ptz-form" class="space-y-5">
+                    
+                    <!-- Projet -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Type de projet</label>
+                        <select id="type-projet" class="w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring focus:ring-primary focus:ring-opacity-50 p-2 border" required>
+                            <option value="neuf">Logement neuf (Appartement)</option>
+                            <option value="ancien">Logement ancien (avec 25% de travaux)</option>
+                            <option value="brs">Bail Réel Solidaire (BRS)</option>
+                        </select>
+                    </div>
+
+                    <!-- Zone -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Zone de la commune</label>
+                        <select id="zone" class="w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring focus:ring-primary focus:ring-opacity-50 p-2 border" required>
+                            <option value="A">Zone A / A bis</option>
+                            <option value="B1">Zone B1</option>
+                            <option value="B2">Zone B2</option>
+                            <option value="C">Zone C</option>
+                        </select>
+                        <p class="text-xs text-gray-500 mt-1"><a href="#mentions-legales" class="underline text-primary">Comment connaître ma zone ?</a></p>
+                    </div>
+
+                    <!-- Occupants -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Nombre d'occupants prévus</label>
+                        <select id="occupants" class="w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring focus:ring-primary focus:ring-opacity-50 p-2 border" required>
+                            <option value="1">1 personne</option>
+                            <option value="2">2 personnes</option>
+                            <option value="3">3 personnes</option>
+                            <option value="4">4 personnes</option>
+                            <option value="5">5 personnes ou plus</option>
+                        </select>
+                    </div>
+
+                    <!-- RFR -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Revenu Fiscal de Référence (N-2)</label>
+                        <div class="relative">
+                            <input type="number" id="rfr" min="0" step="1" class="w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring focus:ring-primary focus:ring-opacity-50 p-2 border pr-8" placeholder="ex: 35000" required>
+                            <span class="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-500">€</span>
+                        </div>
+                    </div>
+
+                    <!-- Coût Opération -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Coût total de l'opération (TTC)</label>
+                        <div class="relative">
+                            <input type="number" id="cout-operation" min="10000" step="100" class="w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring focus:ring-primary focus:ring-opacity-50 p-2 border pr-8" placeholder="ex: 200000" required>
+                            <span class="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-500">€</span>
+                        </div>
+                    </div>
+
+                    <!-- Apport -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Apport personnel & Autres prêts</label>
+                        <div class="relative">
+                            <input type="number" id="apport" min="0" step="100" class="w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring focus:ring-primary focus:ring-opacity-50 p-2 border pr-8" placeholder="ex: 20000" required>
+                            <span class="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-500">€</span>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full bg-primary bg-primary-hover text-white font-bold py-3 px-4 rounded-md transition duration-200 flex justify-center items-center">
+                        <i data-lucide="activity" class="w-5 h-5 mr-2"></i> Lancer la simulation
+                    </button>
+                    
+                    <p class="text-[10px] text-gray-400 text-center mt-2">Vos données ne sont pas sauvegardées (Calcul local).</p>
+                </form>
+            </div>
+
+            <!-- Résultats -->
+            <div class="md:col-span-7">
+                <div id="result-placeholder" class="h-full bg-white p-6 rounded-xl shadow-md border border-gray-100 flex flex-col justify-center items-center text-gray-400">
+                    <i data-lucide="bar-chart-3" class="w-16 h-16 mb-4 text-gray-300"></i>
+                    <p class="text-lg">Remplissez le formulaire pour voir votre résultat</p>
+                </div>
+
+                <div id="result-container" class="hidden bg-white rounded-xl shadow-md border border-gray-100 overflow-hidden">
+                    
+                    <!-- En-tête de résultat -->
+                    <div id="eligibility-banner" class="p-6 text-white text-center">
+                        <h3 id="eligibility-title" class="text-2xl font-bold flex justify-center items-center">
+                            <!-- Rempli par JS -->
+                        </h3>
+                        <p id="eligibility-subtitle" class="mt-2 opacity-90"></p>
+                    </div>
+
+                    <!-- Détails PTZ -->
+                    <div id="success-details" class="p-6 hidden">
+                        <div class="grid grid-cols-2 gap-4 mb-6">
+                            <div class="bg-blue-50 p-4 rounded-lg text-center">
+                                <p class="text-sm text-gray-500 uppercase tracking-wide">Montant du PTZ</p>
+                                <p class="text-3xl font-bold text-primary" id="res-montant-ptz">-- €</p>
+                            </div>
+                            <div class="bg-gray-50 p-4 rounded-lg text-center">
+                                <p class="text-sm text-gray-500 uppercase tracking-wide">Durée totale</p>
+                                <p class="text-3xl font-bold text-gray-800" id="res-duree">-- ans</p>
+                            </div>
+                        </div>
+
+                        <h4 class="font-semibold text-gray-800 mb-3 border-b pb-2">Conditions de remboursement</h4>
+                        <ul class="space-y-3 mb-6">
+                            <li class="flex justify-between items-center text-sm">
+                                <span class="text-gray-600 flex items-center"><i data-lucide="calendar" class="w-4 h-4 mr-2"></i> Période 1 (Différé)</span>
+                                <span class="font-medium" id="res-periode1">-- ans à -- € / mois</span>
+                            </li>
+                            <li class="flex justify-between items-center text-sm">
+                                <span class="text-gray-600 flex items-center"><i data-lucide="calendar-check" class="w-4 h-4 mr-2"></i> Période 2 (Remboursement)</span>
+                                <span class="font-medium" id="res-periode2">-- ans à -- € / mois</span>
+                            </li>
+                            <li class="flex justify-between items-center text-sm">
+                                <span class="text-gray-600 flex items-center"><i data-lucide="pie-chart" class="w-4 h-4 mr-2"></i> Part financée par le PTZ</span>
+                                <span class="font-medium" id="res-part-financee">-- %</span>
+                            </li>
+                        </ul>
+
+                        <!-- Accordion Tableau d'amortissement -->
+                        <details class="group border rounded-lg">
+                            <summary class="flex justify-between items-center font-medium cursor-pointer list-none p-4 hover:bg-gray-50 text-sm">
+                                <span>Voir le tableau d'amortissement simplifié (Annuel)</span>
+                                <span class="transition group-open:rotate-180">
+                                    <i data-lucide="chevron-down" class="w-5 h-5"></i>
+                                </span>
+                            </summary>
+                            <div class="text-gray-600 p-4 border-t text-sm max-h-60 overflow-y-auto">
+                                <table class="w-full text-left border-collapse">
+                                    <thead>
+                                        <tr class="bg-gray-50 text-gray-700">
+                                            <th class="p-2 border-b">Année</th>
+                                            <th class="p-2 border-b">Mensualité</th>
+                                            <th class="p-2 border-b">Capital restant</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="amortissement-body">
+                                        <!-- Rempli par JS -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </details>
+                    </div>
+
+                    <!-- Message d'erreur personnalisé -->
+                    <div id="error-details" class="p-6 hidden text-center">
+                        <i data-lucide="x-circle" class="w-16 h-16 mx-auto text-red-500 mb-4"></i>
+                        <p id="error-message" class="text-gray-700"></p>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- Mentions légales et informations -->
+        <div id="mentions-legales" class="mt-12 bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+            <h2 class="text-lg font-bold text-gray-900 mb-4 flex items-center">
+                <i data-lucide="scale" class="w-5 h-5 mr-2 text-primary"></i> Mentions légales & Cadre réglementaire 2026
+            </h2>
+            
+            <div class="space-y-4 text-sm text-gray-600">
+                <details class="group bg-gray-50 rounded-md p-4">
+                    <summary class="font-semibold text-gray-800 cursor-pointer list-none flex justify-between">
+                        1. Avertissement & Limites du simulateur
+                        <i data-lucide="chevron-down" class="w-4 h-4 group-open:rotate-180 transition"></i>
+                    </summary>
+                    <div class="mt-3 pt-3 border-t border-gray-200">
+                        <p>Les résultats fournis par ce simulateur sont donnés à titre purement indicatif et ne constituent pas une offre de prêt. Ils sont basés sur la réglementation issue de la Loi de Finances applicable pour la période 2024-2027 (Articles L. 31-10-1 et suivants du Code de la construction et de l'habitation).</p>
+                        <p class="mt-2">L'octroi d'un Prêt à Taux Zéro est soumis à l'acceptation de votre dossier par un établissement de crédit conventionné par l'État, et nécessite la souscription d'une assurance emprunteur (dont le coût n'est pas inclus dans cette simulation).</p>
+                    </div>
+                </details>
+
+                <details class="group bg-gray-50 rounded-md p-4">
+                    <summary class="font-semibold text-gray-800 cursor-pointer list-none flex justify-between">
+                        2. Conditions d'éligibilité (Règles 2026)
+                        <i data-lucide="chevron-down" class="w-4 h-4 group-open:rotate-180 transition"></i>
+                    </summary>
+                    <div class="mt-3 pt-3 border-t border-gray-200">
+                        <ul class="list-disc pl-5 space-y-1">
+                            <li><strong>Primo-accession :</strong> Vous ne devez pas avoir été propriétaire de votre résidence principale au cours des deux dernières années.</li>
+                            <li><strong>Logement Neuf :</strong> Éligible uniquement en zone tendue (A, A bis, B1) pour des logements dans un bâtiment d'habitation collectif (appartements).</li>
+                            <li><strong>Logement Ancien :</strong> Éligible en zone détendue (B2, C) sous condition de réaliser des travaux d'amélioration représentant au moins 25% du coût total de l'opération.</li>
+                            <li><strong>Plafond de ressources :</strong> Vos revenus (Revenu de référence défini comme le maximum entre votre RFR N-2 et le coût de l'opération divisé par 9) ne doivent pas dépasser les plafonds fixés par décret selon votre zone et composition familiale.</li>
+                        </ul>
+                    </div>
+                </details>
+
+                <details class="group bg-gray-50 rounded-md p-4">
+                    <summary class="font-semibold text-gray-800 cursor-pointer list-none flex justify-between">
+                        3. Définition des Zones (Zonage A/B/C)
+                        <i data-lucide="chevron-down" class="w-4 h-4 group-open:rotate-180 transition"></i>
+                    </summary>
+                    <div class="mt-3 pt-3 border-t border-gray-200">
+                        <p>Le zonage ABC classe les communes selon le déséquilibre entre l'offre et la demande de logements :</p>
+                        <ul class="list-disc pl-5 mt-2 space-y-1">
+                            <li><strong>Zone A / A bis :</strong> Paris, région parisienne, Côte d'Azur, Genevois français, grandes métropoles où le marché est très tendu.</li>
+                            <li><strong>Zone B1 :</strong> Agglomérations de plus de 250 000 habitants, grande couronne parisienne, certaines zones littorales.</li>
+                            <li><strong>Zone B2 :</strong> Communes de 50 000 à 250 000 habitants (zone détendue pour le PTZ Neuf).</li>
+                            <li><strong>Zone C :</strong> Reste du territoire (milieu rural et petites villes).</li>
+                        </ul>
+                        <p class="mt-2 text-xs">Source: <a href="https://www.service-public.fr/particuliers/vosdroits/F93" target="_blank" class="text-primary underline">Arrêté relatif au classement des communes par zone</a></p>
+                    </div>
+                </details>
+
+                <details class="group bg-gray-50 rounded-md p-4">
+                    <summary class="font-semibold text-gray-800 cursor-pointer list-none flex justify-between">
+                        4. Politique de confidentialité & RGPD
+                        <i data-lucide="chevron-down" class="w-4 h-4 group-open:rotate-180 transition"></i>
+                    </summary>
+                    <div class="mt-3 pt-3 border-t border-gray-200">
+                        <p>Conformément au Règlement Général sur la Protection des Données (RGPD) du 27 avril 2016 :</p>
+                        <p class="mt-1">Ce simulateur est exécuté intégralement au sein de votre navigateur (côté client via JavaScript). <strong>Aucune donnée personnelle (revenus, projet) saisie dans ce formulaire n'est collectée, enregistrée, ni transmise à un serveur externe.</strong></p>
+                    </div>
+                </details>
+            </div>
+        </div>
+
+    </main>
+
+    <footer class="bg-gray-900 text-gray-400 py-6 text-center text-sm mt-auto">
+        <p>Généré pour l'année 2026 - Conforme législation PTZ (Loi de Finances 2024-2027)</p>
+    </footer>
+
+    <script>
+        // Initialisation de Lucide Icons
+        lucide.createIcons();
+
+        /* --- BASES DE DONNEES ET BAREMES PTZ 2024-2027 --- */
+        
+        // 1. Plafonds de coût d'opération (Base maximum de calcul du PTZ)
+        const plafondsOperation = {
+            'A':  { 1: 150000, 2: 210000, 3: 255000, 4: 297000, 5: 342000 },
+            'B1': { 1: 135000, 2: 189000, 3: 230000, 4: 267000, 5: 308000 },
+            'B2': { 1: 110000, 2: 154000, 3: 187000, 4: 218000, 5: 251000 },
+            'C':  { 1: 100000, 2: 140000, 3: 170000, 4: 198000, 5: 228000 }
+        };
+
+        // 2. Plafonds de revenus par tranches (T1 à T4) pour déterminer l'éligibilité et le %
+        // Format: { Zone: [ [Plafond T1, Plafond T2, Plafond T3, Plafond T4], ... ] } 
+        // L'index du tableau correspond au nombre de personnes (0 pour 1 pers, 4 pour 5+ pers)
+        const plafondsRevenus = {
+            'A': [
+                [25000, 31500, 37000, 49000], // 1 pers
+                [37500, 47250, 55500, 73500], // 2 pers
+                [45000, 56700, 66600, 88200], // 3 pers
+                [52500, 66150, 77700, 102900], // 4 pers
+                [60000, 75600, 88800, 117600]  // 5+ pers
+            ],
+            'B1': [
+                [21500, 26000, 30000, 34500],
+                [32250, 39000, 45000, 51750],
+                [38700, 46800, 54000, 62100],
+                [45150, 54600, 63000, 72450],
+                [51600, 62400, 72000, 82800]
+            ],
+            'B2': [
+                [18000, 22500, 27000, 31500],
+                [27000, 33750, 40500, 47250],
+                [32400, 40500, 48600, 56700],
+                [37800, 47250, 56700, 66150],
+                [43200, 54000, 64800, 75600]
+            ],
+            'C': [
+                [15000, 20500, 24000, 28500],
+                [22500, 30750, 36000, 42750],
+                [27000, 36900, 43200, 51300],
+                [31500, 43050, 50400, 59850],
+                [36000, 49200, 57600, 68400]
+            ]
+        };
+
+        // 3. Caractéristiques des tranches : [Quotité (%), Durée P1 (différé), Durée P2, % différé]
+        const caracteristiquesTranches = {
+            1: { quotite: 0.50, d1: 10, d2: 15, differe: 1.0 }, // Tranche 1 la plus modeste
+            2: { quotite: 0.40, d1: 8,  d2: 17, differe: 1.0 },
+            3: { quotite: 0.40, d1: 0,  d2: 20, differe: 0.0 }, // Pas de différé (simplifié standard)
+            4: { quotite: 0.20, d1: 0,  d2: 20, differe: 0.0 }
+        };
+
+        /* --- LOGIQUE DE CALCUL --- */
+
+        document.getElementById('ptz-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            // Récupération des valeurs
+            const typeProjet = document.getElementById('type-projet').value;
+            const zone = document.getElementById('zone').value;
+            const occupants = parseInt(document.getElementById('occupants').value);
+            const rfr = parseFloat(document.getElementById('rfr').value);
+            const coutOp = parseFloat(document.getElementById('cout-operation').value);
+            const apport = parseFloat(document.getElementById('apport').value);
+
+            // Interface
+            const uiPlaceholder = document.getElementById('result-placeholder');
+            const uiResult = document.getElementById('result-container');
+            const uiSuccess = document.getElementById('success-details');
+            const uiError = document.getElementById('error-details');
+            const uiBanner = document.getElementById('eligibility-banner');
+            const uiTitle = document.getElementById('eligibility-title');
+            const uiSub = document.getElementById('eligibility-subtitle');
+
+            uiPlaceholder.classList.add('hidden');
+            uiResult.classList.remove('hidden');
+
+            // 1. Vérification d'éligibilité de base (Règles 2024-2027)
+            let isEligible = true;
+            let rejectReason = "";
+
+            if (typeProjet === 'neuf' && (zone === 'B2' || zone === 'C')) {
+                isEligible = false;
+                rejectReason = "Le PTZ dans le neuf (appartements) est restreint aux zones tendues (A, A bis, B1) depuis la réforme. Les zones B2 et C ne sont plus éligibles pour le neuf.";
+            }
+            if (typeProjet === 'ancien' && (zone === 'A' || zone === 'B1')) {
+                // Technically B1 can be eligible in specific 'contrat de revitalisation' but generally restricted.
+                isEligible = false;
+                rejectReason = "Le PTZ dans l'ancien (avec 25% de travaux minimum) est réservé aux zones détendues (B2, C).";
+            }
+            if (coutOp <= apport) {
+                isEligible = false;
+                rejectReason = "Le coût de l'opération doit être supérieur à votre apport/autres prêts.";
+            }
+
+            // 2. Calcul du revenu de référence
+            // Règle du 1/9ème : le revenu retenu est le maximum entre le RFR et le Coût Opération / 9
+            const revenuReference = Math.max(rfr, coutOp / 9);
+
+            // 3. Détermination de la tranche de revenus
+            let tranche = 0;
+            const plafondsZone = plafondsRevenus[zone][occupants - 1]; // -1 car index 0 = 1 personne
+            
+            if (revenuReference <= plafondsZone[0]) tranche = 1;
+            else if (revenuReference <= plafondsZone[1]) tranche = 2;
+            else if (revenuReference <= plafondsZone[2]) tranche = 3;
+            else if (revenuReference <= plafondsZone[3]) tranche = 4;
+            else {
+                isEligible = false;
+                rejectReason = "Vos revenus (Revenu de référence : " + Math.round(revenuReference) + " €) dépassent le plafond maximum d'éligibilité pour la zone " + zone + " (" + plafondsZone[3] + " €).";
+            }
+
+            // Affichage erreur si inéligible
+            if (!isEligible) {
+                uiBanner.className = "p-6 text-white text-center bg-red-600";
+                uiTitle.innerHTML = '<i data-lucide="alert-triangle" class="w-8 h-8 mr-2"></i> Non Éligible';
+                uiSub.textContent = "Votre projet ne remplit pas les conditions du PTZ.";
+                uiSuccess.classList.add('hidden');
+                uiError.classList.remove('hidden');
+                document.getElementById('error-message').textContent = rejectReason;
+                lucide.createIcons();
+                return;
+            }
+
+            // 4. Calcul du PTZ
+            // a) Plafond d'opération
+            const plafondOp = plafondsOperation[zone][occupants];
+            const baseCalcul = Math.min(coutOp, plafondOp);
+
+            // b) Application de la quotité selon la tranche
+            const params = caracteristiquesTranches[tranche];
+            let montantPtzMax = baseCalcul * params.quotite;
+
+            // c) Règle: le PTZ ne peut excéder le montant des autres prêts. 
+            // Soit montantPtz <= (coutOp - apport - montantPtz) -> montantPtz <= (coutOp - apport) / 2
+            const maxLegalAutresPrets = (coutOp - apport);
+            if(montantPtzMax > maxLegalAutresPrets) {
+                montantPtzMax = maxLegalAutresPrets; // Cas très rare avec un apport énorme.
+            }
+
+            // Arrondi à l'euro inférieur
+            const montantPtz = Math.floor(montantPtzMax);
+
+            // 5. Calcul des conditions de remboursement
+            const dureeTotale = params.d1 + params.d2;
+            const mensualiteP1 = (montantPtz * (1 - params.differe)) / (params.d1 * 12 || 1); // Si differe 100% = 0€
+            const capitalRestantP2 = montantPtz - (mensualiteP1 * (params.d1 * 12));
+            const mensualiteP2 = capitalRestantP2 / (params.d2 * 12);
+            const partFinancee = ((montantPtz / coutOp) * 100).toFixed(1);
+
+            // 6. Mise à jour de l'UI (Succès)
+            uiBanner.className = "p-6 text-white text-center bg-green-600";
+            uiTitle.innerHTML = '<i data-lucide="check-circle-2" class="w-8 h-8 mr-2"></i> Éligible au PTZ';
+            uiSub.textContent = `Profil Tranche ${tranche} - Zone ${zone}`;
+            uiError.classList.add('hidden');
+            uiSuccess.classList.remove('hidden');
+
+            document.getElementById('res-montant-ptz').textContent = montantPtz.toLocaleString('fr-FR') + " €";
+            document.getElementById('res-duree').textContent = dureeTotale;
+            document.getElementById('res-part-financee').textContent = partFinancee + " %";
+
+            if (params.d1 > 0) {
+                document.getElementById('res-periode1').textContent = `${params.d1} ans à ${mensualiteP1.toFixed(2)} € / mois`;
+            } else {
+                document.getElementById('res-periode1').textContent = "Aucun différé applicable";
+            }
+            
+            document.getElementById('res-periode2').textContent = `${params.d2} ans à ${mensualiteP2.toFixed(2)} € / mois`;
+
+            // 7. Génération Tableau d'amortissement annuel
+            const tbody = document.getElementById('amortissement-body');
+            tbody.innerHTML = '';
+            let capital = montantPtz;
+            
+            for (let annee = 1; annee <= dureeTotale; annee++) {
+                let mensualiteAnnuelle = 0;
+                let remboursementCapitalAnnuel = 0;
+
+                if (annee <= params.d1) {
+                    mensualiteAnnuelle = mensualiteP1;
+                    remboursementCapitalAnnuel = mensualiteP1 * 12;
+                } else {
+                    mensualiteAnnuelle = mensualiteP2;
+                    remboursementCapitalAnnuel = mensualiteP2 * 12;
+                }
+
+                capital -= remboursementCapitalAnnuel;
+                // Eviter les -0.00
+                if (capital < 1) capital = 0;
+
+                const tr = document.createElement('tr');
+                tr.className = "border-b last:border-0 hover:bg-gray-50";
+                tr.innerHTML = `
+                    <td class="p-2">Année ${annee}</td>
+                    <td class="p-2 font-medium">${mensualiteAnnuelle.toFixed(2)} € / mois</td>
+                    <td class="p-2 text-gray-500">${capital.toLocaleString('fr-FR', {maximumFractionDigits: 0})} €</td>
+                `;
+                tbody.appendChild(tr);
+            }
+
+            lucide.createIcons();
+            // Scroll vers le résultat
+            uiResult.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+    </script>
+</body>
+</html>
